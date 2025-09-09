@@ -1,95 +1,59 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+import { createServerComponentClient } from '@supabase/auth-helpers-nextjs'
+import { cookies } from 'next/headers'
+import Link from 'next/link'
 
-export default function Home() {
+// This tells Next.js not to cache this page
+export const dynamic = 'force-dynamic'
+
+export default async function Dashboard() {
+  const supabase = createServerComponentClient({ cookies })
+
+  const { data: { session } } = await supabase.auth.getSession()
+
+  // Only fetch courses if a session exists
+  let courses = []
+  if (session) {
+    const { data } = await supabase
+      .from('courses')
+      .select('*')
+    courses = data || []
+  }
+
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol>
-          <li>
-            Get started by editing <code>app/page.tsx</code>.
-          </li>
-          <li>Save and see your changes instantly.</li>
-        </ol>
+    <div style={{ maxWidth: '700px', margin: '50px auto' }}>
+      <h1>My Courses</h1>
+      
+      {/* If user is not logged in, show a login link */}
+      {!session && (
+        <p>
+          Please <Link href="/login">log in</Link> to see your courses.
+        </p>
+      )}
 
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-            className={styles.secondary}
-          >
-            Read our docs
-          </a>
+      {/* If user is logged in but has no courses */}
+      {session && courses.length === 0 && (
+        <p>
+          You haven't added any courses yet. 
+          <Link href="/add-course" style={{ marginLeft: '10px' }}>Add a Course</Link>
+        </p>
+      )}
+
+      {/* If user is logged in and has courses, display them */}
+      {session && courses.length > 0 && (
+        <div>
+          {courses.map((course) => (
+            <Link key={course.id} href={`/courses/${course.id}`} style={{ textDecoration: 'none', color: 'inherit' }}>
+              <div style={{ border: '1px solid #333', padding: '15px', margin: '10px 0', borderRadius: '8px', cursor: 'pointer' }}>
+                <h2>{course.name}</h2>
+                <p>{course.code}</p>
+              </div>
+            </Link>
+          ))}
+          <Link href="/add-course" style={{ marginTop: '20px', display: 'inline-block' }}>
+            + Add Another Course
+          </Link>
         </div>
-      </main>
-      <footer className={styles.footer}>
-        <a
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+      )}
     </div>
-  );
+  )
 }
